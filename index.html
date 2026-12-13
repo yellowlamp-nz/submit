@@ -87,11 +87,11 @@
                     <div class="w-12 h-12 rounded-full border border-[#111111] bg-[#FFFFFF] overflow-hidden flex items-center justify-center select-none animate-spin-slow motion-safe-spin">
                         <img
                             id="brandLogo"
-                            src="image/logo.png"
+                            src="images/logo.png"
                             alt="Logo"
                             class="w-full h-full object-cover"
                         >
-                        <!-- Clean fallback emblem using #8B80F9 if image/logo.png fails to load -->
+                        <!-- Clean fallback emblem using #8B80F9 if images/logo.png fails to load -->
                         <div
                             id="logoFallback"
                             aria-hidden="true"
@@ -348,7 +348,7 @@
                 let isUploading = false;
 
                 /**
-                 * Shows the #8B80F9 circular fallback if image/logo.png cannot be loaded.
+                 * Shows the #8B80F9 circular fallback if images/logo.png cannot be loaded.
                  */
                 function showLogoFallback() {
                     if (brandLogo) brandLogo.classList.add('hidden');
