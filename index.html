@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Submit!</title>
+    <!-- Tailwind CSS for flat, responsive layout and #8B80F9 accent styling -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter and JetBrains Mono fonts for editorial typography and technical metadata -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -42,6 +44,7 @@
         }
     </script>
     <style>
+        /* Pause endless logo rotation when reduced motion is preferred */
         @media (prefers-reduced-motion: reduce) {
             .motion-safe-spin {
                 animation: none !important;
@@ -51,9 +54,10 @@
 </head>
 <body class="min-h-screen bg-[#FFFFFF] text-[#111111] px-3.5 pt-8 sm:pt-12 pb-8 overflow-x-hidden selection:bg-[#8B80F9] selection:text-[#FFFFFF]">
 
+    <!-- Centered 390px max-width column on flat #FFFFFF background -->
     <main class="w-full max-w-[390px] mx-auto space-y-2.5">
 
-        <!-- Dismissible Error Banner -->
+        <!-- Dismissible Error Banner for Validation & Upload Errors -->
         <div
             id="errorBanner"
             role="alert"
@@ -77,7 +81,7 @@
         <!-- Uploader Form -->
         <form id="uploadForm" novalidate class="space-y-3">
 
-            <!-- Spinning Circular Logo -->
+            <!-- Top Header: Spinning circular logo positioned higher and centered above the form -->
             <div class="flex justify-center pb-0.5">
                 <div class="w-11 h-11 rounded-full bg-transparent overflow-hidden flex items-center justify-center select-none animate-spin-slow motion-safe-spin">
                     <img
@@ -86,6 +90,7 @@
                         alt="The Found Art Club Logo"
                         class="w-full h-full object-cover"
                     >
+                    <!-- Fallback circular badge using #8B80F9 if images/logo.png is unavailable -->
                     <div
                         id="logoFallback"
                         aria-hidden="true"
@@ -99,8 +104,9 @@
                 </div>
             </div>
 
-            <!-- Uniform Underline-only Fields -->
+            <!-- Uniform Underline-only Fields: Name, Instagram Handle, Email -->
             <div class="w-full space-y-3">
+                <!-- Name Input -->
                 <div class="w-full min-w-0 space-y-0.5">
                     <label for="creatorName" class="block h-3.5 leading-[14px] text-[10px] font-medium uppercase tracking-[0.05em] text-[#444444]">
                         Name <span class="text-[#DC2626]">*</span>
@@ -117,6 +123,7 @@
                     <p id="nameError" class="hidden text-xs text-[#DC2626]">Please enter your name.</p>
                 </div>
 
+                <!-- Instagram Handle Input -->
                 <div class="w-full min-w-0 space-y-0.5">
                     <label for="instagramHandle" class="block h-3.5 leading-[14px] text-[10px] font-medium uppercase tracking-[0.05em] text-[#444444]">
                         Instagram Handle <span class="text-[#DC2626]">*</span>
@@ -135,6 +142,7 @@
                     <p id="handleError" class="hidden text-xs text-[#DC2626]">Please enter a valid Instagram handle.</p>
                 </div>
 
+                <!-- Optional Email Input -->
                 <div class="w-full min-w-0 space-y-0.5">
                     <label for="creatorEmail" class="block h-3.5 leading-[14px] text-[10px] font-medium uppercase tracking-[0.05em] text-[#444444]">
                         Email <span class="font-normal normal-case tracking-normal text-[#666666]">(Optional)</span>
@@ -151,7 +159,7 @@
                 </div>
             </div>
 
-            <!-- Upload Section, Dropzone & Live Preview -->
+            <!-- UPLOAD * Section, Dropzone & Live Preview -->
             <div class="space-y-1.5 pt-0.5">
                 <div class="flex items-baseline justify-between gap-2">
                     <label for="fileInput" class="block text-[10px] font-medium uppercase tracking-[0.05em] text-[#444444]">
@@ -160,6 +168,7 @@
                     <span class="font-mono text-[10px] text-[#666666]">JPG, PNG, WEBP, GIF &middot; &le;25MB</span>
                 </div>
 
+                <!-- Hidden File Input -->
                 <input
                     type="file"
                     id="fileInput"
@@ -168,6 +177,7 @@
                     class="sr-only"
                 >
 
+                <!-- Dropzone -->
                 <div
                     id="dropZone"
                     tabindex="0"
@@ -183,6 +193,7 @@
                     </p>
                 </div>
 
+                <!-- Live Preview Container -->
                 <div id="previewContainer" class="hidden rounded-[2px] border border-[#E5E5E5] bg-[#FFFFFF] overflow-hidden animate-fade-in">
                     <div class="relative aspect-[16/10] w-full bg-[#FAFAFA] flex items-center justify-center overflow-hidden border-b border-[#E5E5E5]">
                         <img id="imagePreview" src="" alt="Selected finding preview" class="max-h-40 w-auto object-contain">
@@ -224,7 +235,7 @@
                 </div>
             </div>
 
-            <!-- Submit Button -->
+            <!-- Centered Borderless Pill Submit Button -->
             <div class="pt-2 flex justify-center">
                 <button
                     type="submit"
@@ -342,6 +353,9 @@
                 }, { once: true });
             }
 
+            /**
+             * Displays the dismissible alert banner with a title and message.
+             */
             function showError(title, message) {
                 if (!errorBanner || !errorTitle || !errorMessage) return;
                 errorTitle.textContent = title || 'Error';
@@ -352,12 +366,18 @@
                 errorBanner.classList.add('animate-shake');
             }
 
+            /**
+             * Hides the alert banner.
+             */
             function hideError() {
                 if (!errorBanner) return;
                 errorBanner.classList.add('hidden');
                 errorBanner.classList.remove('animate-shake');
             }
 
+            /**
+             * Toggles red validation styling on an input and its inline helper message.
+             */
             function setFieldError(inputEl, errorEl, hasError) {
                 if (!inputEl || !errorEl) return;
                 if (hasError) {
@@ -371,6 +391,9 @@
                 }
             }
 
+            /**
+             * Validates the required creator name input.
+             */
             function validateName() {
                 const value = creatorNameInput ? creatorNameInput.value.trim() : '';
                 const isValid = value.length > 0;
@@ -378,6 +401,9 @@
                 return isValid;
             }
 
+            /**
+             * Validates the required Instagram handle input (with or without leading @).
+             */
             function validateHandle() {
                 if (!instagramHandleInput) return false;
                 const cleaned = instagramHandleInput.value.trim().replace(/^@+/, '');
@@ -386,6 +412,9 @@
                 return isValid;
             }
 
+            /**
+             * Validates the optional email address when provided.
+             */
             function validateEmail() {
                 if (!creatorEmailInput) return true;
                 const value = creatorEmailInput.value.trim();
@@ -398,18 +427,27 @@
                 return isValid;
             }
 
+            /**
+             * Formats a byte count into a human-readable KB or MB string.
+             */
             function formatBytes(bytes) {
                 if (!Number.isFinite(bytes) || bytes <= 0) return '0.0 MB';
                 const mb = bytes / (1024 * 1024);
                 return mb >= 0.1 ? `${mb.toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
             }
 
+            /**
+             * Extracts the lowercase extension from a filename.
+             */
             function getFileExtension(name) {
                 if (!name || typeof name !== 'string') return '';
                 const idx = name.lastIndexOf('.');
                 return idx >= 0 ? name.slice(idx).toLowerCase() : '';
             }
 
+            /**
+             * Checks whether a File matches the supported image MIME types or extensions.
+             */
             function isSupportedImageFile(file) {
                 if (!file) return false;
                 const mime = (file.type || '').toLowerCase();
@@ -417,6 +455,9 @@
                 return ALLOWED_MIME_TYPES.has(mime) || ALLOWED_EXTENSIONS.has(ext);
             }
 
+            /**
+             * Releases the active object URL to prevent memory leaks.
+             */
             function revokeCurrentPreviewUrl() {
                 if (currentObjectUrl) {
                     URL.revokeObjectURL(currentObjectUrl);
@@ -424,6 +465,9 @@
                 }
             }
 
+            /**
+             * Clears the selected file and resets the dropzone/preview UI.
+             */
             function clearSelectedFile(resetInputValue = true) {
                 selectedFile = null;
                 currentDimensions = { width: 0, height: 0 };
@@ -442,6 +486,9 @@
                 }
             }
 
+            /**
+             * Updates the preview metadata text with file size and image dimensions.
+             */
             function updatePreviewMetadataText() {
                 if (!selectedFile || !fileMetaDisplay) return;
                 const sizeText = formatBytes(selectedFile.size);
@@ -451,6 +498,9 @@
                 fileMetaDisplay.textContent = `${sizeText} \u00b7 ${dimText}`;
             }
 
+            /**
+             * Validates and renders a selected image file in the live preview card.
+             */
             function handleFileSelection(file) {
                 if (!file) return;
 
@@ -499,11 +549,17 @@
                 }
             }
 
+            /**
+             * Opens the native file chooser when not actively uploading.
+             */
             function openFilePicker() {
                 if (isUploading || !fileInput) return;
                 fileInput.click();
             }
 
+            /**
+             * Enables or disables form controls while an upload is in flight.
+             */
             function setUploadingState(uploading) {
                 isUploading = uploading;
                 const controls = [
@@ -526,6 +582,9 @@
                 }
             }
 
+            /**
+             * Updates the progress bar percentage and status label.
+             */
             function setProgress(percent, statusLabel) {
                 const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
                 if (progressBarFill) {
@@ -539,6 +598,9 @@
                 }
             }
 
+            /**
+             * Transitions from the form view to the confirmation summary screen.
+             */
             function showConfirmation() {
                 const cleanName = creatorNameInput ? creatorNameInput.value.trim() : '';
                 const cleanHandle = instagramHandleInput
@@ -578,6 +640,9 @@
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
+            /**
+             * Resets the form back to its initial state for another submission.
+             */
             function resetFormToInitial() {
                 hideError();
                 if (uploadForm) {
@@ -598,6 +663,10 @@
                 setUploadingState(false);
             }
 
+            /**
+             * Uploads form fields and selected image via XMLHttpRequest to WORKER_UPLOAD_URL,
+             * updating progress and handling JSON or HTTP status responses.
+             */
             function startUpload() {
                 try {
                     setUploadingState(true);
