@@ -284,357 +284,14 @@
     </main>
 
     <script>
-        // Set your Cloudflare Worker upload endpoint URL below when ready for production.
-        // When left empty or set to a placeholder URL, progress is simulated locally.
-        const WORKER_UPLOAD_URL = "";
+        // Cloudflare Worker upload endpoint for storing submissions in R2.
+        const WORKER_UPLOAD_URL = "https://submissions.yellowlamppoetry.workers.dev";
 
         document.addEventListener('DOMContentLoaded', () => {
-            try {
-                const MAX_FILE_SIZE_MB = 25;
-                const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-                const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-                const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
-
-                // DOM references
-                const uploadForm = document.getElementById('uploadForm');
-                const brandLogo = document.getElementById('brandLogo');
-                const logoFallback = document.getElementById('logoFallback');
-                const creatorNameInput = document.getElementById('creatorName');
-                const instagramHandleInput = document.getElementById('instagramHandle');
-                const creatorEmailInput = document.getElementById('creatorEmail');
-                const fileInput = document.getElementById('fileInput');
-                const dropZone = document.getElementById('dropZone');
-
-                const previewContainer = document.getElementById('previewContainer');
-                const imagePreview = document.getElementById('imagePreview');
-                const fileNameDisplay = document.getElementById('fileNameDisplay');
-                const fileMetaDisplay = document.getElementById('fileMetaDisplay');
-                const changeImageBtn = document.getElementById('changeImageBtn');
-                const removeImageBtn = document.getElementById('removeImageBtn');
-
-                const errorBanner = document.getElementById('errorBanner');
-                const errorTitle = document.getElementById('errorTitle');
-                const errorMessage = document.getElementById('errorMessage');
-                const dismissErrorBtn = document.getElementById('dismissErrorBtn');
-                const nameError = document.getElementById('nameError');
-                const handleError = document.getElementById('handleError');
-                const emailError = document.getElementById('emailError');
-
-                const progressSection = document.getElementById('progressSection');
-                const progressStatusText = document.getElementById('progressStatusText');
-                const progressPercentText = document.getElementById('progressPercentText');
-                const progressBarFill = document.getElementById('progressBarFill');
-                const submitBtn = document.getElementById('submitBtn');
-                const submitBtnText = document.getElementById('submitBtnText');
-
-                const successView = document.getElementById('successView');
-                const successName = document.getElementById('successName');
-                const successHandle = document.getElementById('successHandle');
-                const successEmailContainer = document.getElementById('successEmailContainer');
-                const successEmail = document.getElementById('successEmail');
-                const successThumb = document.getElementById('successThumb');
-                const successFileName = document.getElementById('successFileName');
-                const successFileMeta = document.getElementById('successFileMeta');
-                const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
-
-                let selectedFile = null;
-                let selectedDimensions = null;
-                let currentObjectUrl = null;
-                let isUploading = false;
-
+// ... existing code ... -->
                 /**
-                 * Displays the #8B80F9 fallback emblem if images/logo.png fails to load.
-                 */
-                function showLogoFallback() {
-                    if (brandLogo) brandLogo.classList.add('hidden');
-                    if (logoFallback) logoFallback.classList.remove('hidden');
-                }
-
-                if (brandLogo) {
-                    brandLogo.addEventListener('error', showLogoFallback);
-                    if (brandLogo.complete && brandLogo.naturalWidth === 0) {
-                        showLogoFallback();
-                    }
-                }
-
-                /**
-                 * Formats byte counts into human-readable sizes.
-                 */
-                function formatFileSize(bytes) {
-                    if (bytes === 0) return '0 Bytes';
-                    const k = 1024;
-                    const units = ['Bytes', 'KB', 'MB', 'GB'];
-                    const index = Math.floor(Math.log(bytes) / Math.log(k));
-                    return parseFloat((bytes / Math.pow(k, index)).toFixed(1)) + ' ' + units[index];
-                }
-
-                /**
-                 * Shows the top dismissible error banner with a subtle shake animation.
-                 */
-                function showError(title, message) {
-                    errorTitle.textContent = title;
-                    errorMessage.textContent = message;
-                    errorBanner.classList.remove('hidden');
-                    errorBanner.classList.remove('animate-shake');
-                    void errorBanner.offsetWidth;
-                    errorBanner.classList.add('animate-shake');
-                }
-
-                /**
-                 * Hides the top dismissible error banner.
-                 */
-                function hideError() {
-                    errorBanner.classList.add('hidden');
-                }
-
-                dismissErrorBtn.addEventListener('click', hideError);
-
-                // Automatically strip leading @ characters and whitespace from Instagram handle input
-                instagramHandleInput.addEventListener('input', (e) => {
-                    e.target.value = e.target.value.replace(/^@+/, '').replace(/\s+/g, '');
-                    if (e.target.value.trim().length > 0) {
-                        handleError.classList.add('hidden');
-                        instagramHandleInput.classList.remove('border-[#DC2626]');
-                    }
-                });
-
-                creatorNameInput.addEventListener('input', (e) => {
-                    if (e.target.value.trim().length > 0) {
-                        nameError.classList.add('hidden');
-                        creatorNameInput.classList.remove('border-[#DC2626]');
-                    }
-                });
-
-                creatorEmailInput.addEventListener('input', () => {
-                    emailError.classList.add('hidden');
-                    creatorEmailInput.classList.remove('border-[#DC2626]');
-                });
-
-                /**
-                 * Validates image type (JPG, PNG, WEBP, GIF) and size (<= 25MB),
-                 * then renders the live preview with dimensions and file size.
-                 */
-                function handleFileSelection(file) {
-                    hideError();
-                    if (!file) return;
-
-                    const lowerName = (file.name || '').toLowerCase();
-                    const dotIdx = lowerName.lastIndexOf('.');
-                    const ext = dotIdx >= 0 ? lowerName.slice(dotIdx) : '';
-                    const mime = (file.type || '').toLowerCase();
-
-                    if (!ALLOWED_MIME_TYPES.has(mime) || !ALLOWED_EXTENSIONS.has(ext)) {
-                        showError(
-                            'Unsupported File Format',
-                            `"${file.name}" is not a supported image. Please choose a JPG, PNG, WEBP, or GIF file.`
-                        );
-                        fileInput.value = '';
-                        return;
-                    }
-
-                    if (file.size > MAX_FILE_SIZE_BYTES) {
-                        showError(
-                            'File Exceeds 25MB Limit',
-                            `"${file.name}" is ${formatFileSize(file.size)}. Maximum allowed file size is 25MB.`
-                        );
-                        fileInput.value = '';
-                        return;
-                    }
-
-                    if (currentObjectUrl) {
-                        URL.revokeObjectURL(currentObjectUrl);
-                    }
-
-                    selectedFile = file;
-                    selectedDimensions = null;
-                    currentObjectUrl = URL.createObjectURL(file);
-
-                    const sizeLabel = formatFileSize(file.size);
-                    imagePreview.src = currentObjectUrl;
-                    fileNameDisplay.textContent = file.name;
-                    fileMetaDisplay.textContent = `${sizeLabel} · Reading dimensions...`;
-
-                    const dimensionProbe = new Image();
-                    dimensionProbe.onload = () => {
-                        selectedDimensions = `${dimensionProbe.width} × ${dimensionProbe.height} px`;
-                        fileMetaDisplay.textContent = `${sizeLabel} · ${selectedDimensions}`;
-                    };
-                    dimensionProbe.onerror = () => {
-                        fileMetaDisplay.textContent = sizeLabel;
-                    };
-                    dimensionProbe.src = currentObjectUrl;
-
-                    dropZone.classList.add('hidden');
-                    previewContainer.classList.remove('hidden');
-                }
-
-                /**
-                 * Clears the currently selected file and restores the dropzone.
-                 */
-                function clearSelectedFile() {
-                    selectedFile = null;
-                    selectedDimensions = null;
-                    fileInput.value = '';
-                    if (currentObjectUrl) {
-                        URL.revokeObjectURL(currentObjectUrl);
-                        currentObjectUrl = null;
-                    }
-                    imagePreview.src = '';
-                    previewContainer.classList.add('hidden');
-                    dropZone.classList.remove('hidden');
-                }
-
-                // Dropzone click, keyboard, and drag-and-drop listeners
-                dropZone.addEventListener('click', () => {
-                    if (!isUploading) fileInput.click();
-                });
-
-                dropZone.addEventListener('keydown', (e) => {
-                    if ((e.key === 'Enter' || e.key === ' ') && !isUploading) {
-                        e.preventDefault();
-                        fileInput.click();
-                    }
-                });
-
-                changeImageBtn.addEventListener('click', () => {
-                    if (!isUploading) fileInput.click();
-                });
-
-                removeImageBtn.addEventListener('click', () => {
-                    if (!isUploading) {
-                        clearSelectedFile();
-                        hideError();
-                    }
-                });
-
-                fileInput.addEventListener('change', (e) => {
-                    if (e.target.files && e.target.files.length > 0) {
-                        handleFileSelection(e.target.files[0]);
-                    }
-                });
-
-                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((eventName) => {
-                    dropZone.addEventListener(eventName, (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                    }, false);
-                });
-
-                ['dragenter', 'dragover'].forEach((eventName) => {
-                    dropZone.addEventListener(eventName, () => {
-                        if (!isUploading) {
-                            dropZone.classList.add('border-[#8B80F9]', 'bg-[#FAFAFA]');
-                        }
-                    }, false);
-                });
-
-                ['dragleave', 'drop'].forEach((eventName) => {
-                    dropZone.addEventListener(eventName, () => {
-                        dropZone.classList.remove('border-[#8B80F9]', 'bg-[#FAFAFA]');
-                    }, false);
-                });
-
-                dropZone.addEventListener('drop', (e) => {
-                    if (isUploading) return;
-                    const files = e.dataTransfer && e.dataTransfer.files;
-                    if (files && files.length > 0) {
-                        handleFileSelection(files[0]);
-                    }
-                }, false);
-
-                /**
-                 * Validates required fields, optional email syntax, and selected file.
-                 */
-                function validateForm() {
-                    let valid = true;
-                    hideError();
-
-                    const nameVal = creatorNameInput.value.trim();
-                    const handleVal = instagramHandleInput.value.replace(/^@+/, '').trim();
-                    instagramHandleInput.value = handleVal;
-                    const emailVal = creatorEmailInput.value.trim();
-
-                    if (!nameVal) {
-                        nameError.classList.remove('hidden');
-                        creatorNameInput.classList.add('border-[#DC2626]');
-                        valid = false;
-                    } else {
-                        nameError.classList.add('hidden');
-                        creatorNameInput.classList.remove('border-[#DC2626]');
-                    }
-
-                    const handlePattern = /^[a-zA-Z0-9._]{1,30}$/;
-                    if (!handleVal || !handlePattern.test(handleVal)) {
-                        handleError.textContent = !handleVal
-                            ? 'Please enter your Instagram handle.'
-                            : 'Use only letters, numbers, periods, and underscores.';
-                        handleError.classList.remove('hidden');
-                        instagramHandleInput.classList.add('border-[#DC2626]');
-                        valid = false;
-                    } else {
-                        handleError.classList.add('hidden');
-                        instagramHandleInput.classList.remove('border-[#DC2626]');
-                    }
-
-                    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                    if (emailVal && !emailPattern.test(emailVal)) {
-                        emailError.classList.remove('hidden');
-                        creatorEmailInput.classList.add('border-[#DC2626]');
-                        valid = false;
-                    } else {
-                        emailError.classList.add('hidden');
-                        creatorEmailInput.classList.remove('border-[#DC2626]');
-                    }
-
-                    if (!selectedFile) {
-                        showError('Missing File', 'Please select or drop a JPG, PNG, WEBP, or GIF image (up to 25MB).');
-                        valid = false;
-                    } else if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
-                        showError('File Exceeds 25MB Limit', 'Selected file is larger than 25MB.');
-                        valid = false;
-                    }
-
-                    return valid;
-                }
-
-                /**
-                 * Locks or unlocks form controls during an upload.
-                 */
-                function setUploadingState(active) {
-                    isUploading = active;
-                    submitBtn.disabled = active;
-                    submitBtnText.textContent = active ? 'Sending...' : 'Send findings!';
-                    creatorNameInput.disabled = active;
-                    instagramHandleInput.disabled = active;
-                    creatorEmailInput.disabled = active;
-                    changeImageBtn.disabled = active;
-                    removeImageBtn.disabled = active;
-                }
-
-                /**
-                 * Updates progress bar percentage and status label.
-                 */
-                function setProgress(percent, statusText) {
-                    const clamped = Math.max(0, Math.min(100, percent));
-                    progressBarFill.style.width = `${clamped}%`;
-                    progressPercentText.textContent = `${clamped}%`;
-                    if (statusText) {
-                        progressStatusText.textContent = statusText;
-                    }
-                }
-
-                /**
-                 * Checks whether WORKER_UPLOAD_URL is empty or a placeholder URL.
-                 */
-                function isPlaceholderEndpoint(url) {
-                    const trimmed = (url || '').trim();
-                    if (!trimmed) return true;
-                    return /your-worker|example\.com|placeholder|<worker/i.test(trimmed);
-                }
-
-                /**
-                 * Uploads via XMLHttpRequest to WORKER_UPLOAD_URL, or simulates upload progress
-                 * locally when WORKER_UPLOAD_URL is unconfigured.
+                 * Uploads form fields and selected image via XMLHttpRequest to WORKER_UPLOAD_URL,
+                 * updating progress and handling JSON or HTTP status responses.
                  */
                 function startUpload() {
                     try {
@@ -643,17 +300,10 @@
                         setProgress(0, 'Uploading...');
 
                         const endpoint = WORKER_UPLOAD_URL.trim();
-
-                        if (isPlaceholderEndpoint(endpoint)) {
-                            let progress = 0;
-                            const timer = setInterval(() => {
-                                progress = Math.min(progress + (Math.floor(Math.random() * 11) + 7), 100);
-                                setProgress(progress, progress >= 90 ? 'Finalizing...' : 'Uploading...');
-                                if (progress >= 100) {
-                                    clearInterval(timer);
-                                    setTimeout(showConfirmation, 250);
-                                }
-                            }, 120);
+                        if (!endpoint) {
+                            setUploadingState(false);
+                            progressSection.classList.add('hidden');
+                            showError('Configuration Error', 'Upload endpoint is not configured.');
                             return;
                         }
 
@@ -667,25 +317,35 @@
                         xhr.open('POST', endpoint, true);
 
                         xhr.upload.addEventListener('progress', (event) => {
-                            if (event.lengthComputable) {
+                            if (event.lengthComputable && event.total > 0) {
                                 const pct = Math.round((event.loaded / event.total) * 100);
                                 setProgress(pct, pct >= 95 ? 'Finalizing...' : 'Uploading...');
                             }
                         });
 
                         xhr.addEventListener('load', () => {
-                            if (xhr.status >= 200 && xhr.status < 300) {
+                            let parsedBody = null;
+                            if (xhr.responseText) {
+                                try {
+                                    parsedBody = JSON.parse(xhr.responseText);
+                                } catch (_) {
+                                    parsedBody = null;
+                                }
+                            }
+
+                            const isSuccessStatus = xhr.status >= 200 && xhr.status < 300;
+                            const isExplicitFailure = parsedBody && (parsedBody.ok === false || parsedBody.success === false || Boolean(parsedBody.error));
+
+                            if (isSuccessStatus && !isExplicitFailure) {
                                 setProgress(100, 'Complete');
                                 setTimeout(showConfirmation, 250);
                             } else {
-                                let message = `Server responded with status ${xhr.status}.`;
-                                try {
-                                    const data = JSON.parse(xhr.responseText);
-                                    if (data && data.error) message = data.error;
-                                } catch (_) {}
+                                const serverMessage = parsedBody && (parsedBody.error || parsedBody.message)
+                                    ? String(parsedBody.error || parsedBody.message)
+                                    : `Server responded with status ${xhr.status}.`;
                                 setUploadingState(false);
                                 progressSection.classList.add('hidden');
-                                showError('Upload Failed', message);
+                                showError('Upload Failed', serverMessage);
                             }
                         });
 
@@ -695,6 +355,12 @@
                             showError('Network Error', 'Unable to reach the upload endpoint. Please try again.');
                         });
 
+                        xhr.addEventListener('abort', () => {
+                            setUploadingState(false);
+                            progressSection.classList.add('hidden');
+                            showError('Upload Cancelled', 'The upload was interrupted before completion.');
+                        });
+
                         xhr.send(payload);
                     } catch (err) {
                         setUploadingState(false);
@@ -702,56 +368,4 @@
                         showError('Upload Error', 'An unexpected error occurred while sending your findings.');
                     }
                 }
-
-                /**
-                 * Transitions from the form to the confirmation summary view.
-                 */
-                function showConfirmation() {
-                    isUploading = false;
-                    successName.textContent = creatorNameInput.value.trim();
-                    successHandle.textContent = '@' + instagramHandleInput.value.replace(/^@+/, '').trim();
-
-                    const emailVal = creatorEmailInput.value.trim();
-                    if (emailVal) {
-                        successEmail.textContent = emailVal;
-                        successEmailContainer.classList.remove('hidden');
-                    } else {
-                        successEmailContainer.classList.add('hidden');
-                    }
-
-                    successThumb.src = currentObjectUrl;
-                    successFileName.textContent = selectedFile.name;
-                    successFileMeta.textContent = selectedDimensions
-                        ? `${formatFileSize(selectedFile.size)} · ${selectedDimensions}`
-                        : formatFileSize(selectedFile.size);
-
-                    uploadForm.classList.add('hidden');
-                    successView.classList.remove('hidden');
-                }
-
-                // Reset form state to submit another finding
-                uploadAnotherBtn.addEventListener('click', () => {
-                    uploadForm.reset();
-                    clearSelectedFile();
-                    hideError();
-                    setUploadingState(false);
-                    progressSection.classList.add('hidden');
-                    setProgress(0, 'Uploading...');
-                    successView.classList.add('hidden');
-                    uploadForm.classList.remove('hidden');
-                });
-
-                uploadForm.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    if (isUploading) return;
-                    if (validateForm()) {
-                        startUpload();
-                    }
-                });
-            } catch (error) {
-                console.error('Error initializing uploader:', error);
-            }
-        });
-    </script>
-</body>
-</html>
+// ... existing code ... -->
