@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Picture Uploader</title>
+    <!-- Tailwind CSS for flat, responsive layout and #8B80F9 accent styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter and JetBrains Mono fonts for crisp UI and technical readouts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(4px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        spinSlow: {
+                            '0%': { transform: 'rotate(0deg)' },
+                            '100%': { transform: 'rotate(360deg)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-2px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(2px, 0, 0)' },
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.2s ease-out forwards',
+                        'spin-slow': 'spinSlow 10s linear infinite',
+                        'shake': 'shake 0.35s cubic-bezier(.36,.07,.19,.97) both',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Respect reduced motion preferences for the endless logo rotation */
+        @media (prefers-reduced-motion: reduce) {
+            .motion-safe-spin {
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#FFFFFF] text-[#111111] px-3.5 pt-16 sm:pt-24 pb-8 overflow-x-hidden selection:bg-[#8B80F9] selection:text-[#111111]">
+
+    <!-- Narrow 390px mobile-first column directly on flat #FFFFFF with generous top breathing room -->
+    <main class="w-full max-w-[390px] mx-auto space-y-2.5">
+
+        <!-- Dismissible Error Banner for Validation & Upload Errors -->
+        <div
+            id="errorBanner"
+            role="alert"
+            aria-live="assertive"
+            class="hidden rounded-[2px] border border-[#DC2626] bg-[#FEF2F2] px-3 py-2 text-[#991B1B] flex items-start justify-between gap-2 animate-fade-in"
+        >
+            <div class="text-xs leading-snug min-w-0">
+                <p id="errorTitle" class="font-semibold text-[#DC2626]"></p>
+                <p id="errorMessage" class="mt-0.5 text-[#991B1B] break-words"></p>
+            </div>
+            <button
+                type="button"
+                id="dismissErrorBtn"
+                aria-label="Dismiss error message"
+                class="min-h-[44px] px-2 -my-1.5 text-xs font-medium text-[#DC2626] hover:text-[#7F1D1D] shrink-0 transition-colors flex items-center"
+            >
+                Dismiss
+            </button>
+        </div>
+
+        <!-- Uploader Form -->
+        <form id="uploadForm" novalidate class="space-y-2.5">
+
+            <!-- Row 1: Circular image/logo.png slot on the left, Name input on the right -->
+            <div class="flex items-center gap-2.5">
+                <div class="shrink-0">
+                    <div class="w-12 h-12 rounded-full border border-[#111111] bg-[#FFFFFF] overflow-hidden flex items-center justify-center select-none animate-spin-slow motion-safe-spin">
+                        <img
+                            id="brandLogo"
+                            src="image/logo.png"
+                            alt="Logo"
+                            class="w-full h-full object-cover"
+                        >
+                        <!-- Clean fallback emblem using #8B80F9 if image/logo.png fails to load -->
+                        <div
+                            id="logoFallback"
+                            aria-hidden="true"
+                            class="hidden w-full h-full rounded-full bg-[#8B80F9] flex items-center justify-center text-[#111111]"
+                        >
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.5">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path stroke-linecap="round" d="M12 5v14M5 12h14M7.5 7.5l9 9M16.5 7.5l-9 9"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Name Input (Right) -->
+                <div class="flex-1 min-w-0 space-y-1">
+                    <label for="creatorName" class="block text-[10px] font-medium uppercase tracking-[0.05em] text-[#444444]">
+                        Name <span class="text-[#DC2626]">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="creatorName"
+                        name="creatorName"
+                        placeholder="Maya Lin"
+                        autocomplete="name"
+                        required
+                        class="w-full min-h-[44px] rounded-[2px] bg-[#FFFFFF] border border-[#111111] px-2.5 py-2 text-[13px] text-[#111111] placeholder:text-[#A3A3A3] focus:outline-none focus:border-[#8B80F9] focus:ring-1 focus:ring-[#8B80F9] transition-colors"
+                    >
+                    <p id="nameError" class="hidden text-xs text-[#DC2626]">Please enter your name.</p>
+                </div>
+            </div>
+
+            <!-- Row 2: Stacked Instagram Handle & Optional Email for slim 390px column -->
+            <div class="space-y-2.5">
+                <!-- Instagram Handle -->
+                <div class="min-w-0 space-y-1">
+                    <label for="instagramHandle" class="block text-[10px] font-medium uppercase tracking-[0.05em] text-[#444444]">
+                        Instagram Handle <span class="text-[#DC2626]">*</span>
+                    </label>
+                    <div class="relative flex items-center">
+                        <span class="absolute left-2.5 font-mono text-[13px] text-[#666666] select-none pointer-events-none">
+                            @
+                        </span>
+                        <input
+                            type="text"
+                            id="instagramHandle"
+                            name="instagramHandle"
+                            placeholder="username"
+                            autocomplete="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            required
+                            class="w-full min-h-[44px] rounded-[2px] bg-[#FFFFFF] border border-[#111111] pl-6.5 pr-2.5 py-2 text-[13px] text-[#111111] placeholder:text-[#A3A3A3] focus:outline-none focus:border-[#8B80F9] focus:ring-1 focus:ring-[#8B80F9] transition-colors"
+                        >
+                    </div>
+                    <p id="handleError" class="hidden text-xs text-[#DC2626]">Please enter a valid Instagram handle.</p>
+                </div>
+
+                <!-- Optional Email -->
+                <div class="min-w-0 space-y-1">
+                    <label for="creatorEmail" class="block text-[10px] font-medium uppercase tracking-[0.05em] text-[#444444]">
+                        Email <span class="font-normal normal-case tracking-normal text-[#666666]">(Optional)</span>
+                    </label>
+                    <input
+                        type="email"
+                        id="creatorEmail"
+                        name="creatorEmail"
+                        placeholder="maya@studio.com"
+                        autocomplete="email"
+                        class="w-full min-h-[44px] rounded-[2px] bg-[#FFFFFF] border border-[#111111] px-2.5 py-2 text-[13px] text-[#111111] placeholder:text-[#A3A3A3] focus:outline-none focus:border-[#8B80F9] focus:ring-1 focus:ring-[#8B80F9] transition-colors"
+                    >
+                    <p id="emailError" class="hidden text-xs text-[#DC2626]">Please enter a valid email address.</p>
+                </div>
+            </div>
+
+            <!-- Row 3: Compact Image Upload Dropzone & Live Preview -->
+            <div class="space-y-1">
+                <div class="flex items-baseline justify-between gap-2">
+                    <label for="fileInput" class="block text-[10px] font-medium uppercase tracking-[0.05em] text-[#444444]">
+                        Picture <span class="text-[#DC2626]">*</span>
+                    </label>
+                    <span class="font-mono text-[10px] text-[#666666]">JPG, PNG, WEBP, GIF &middot; &le;25MB</span>
+                </div>
+
+                <!-- Hidden File Input -->
+                <input
+                    type="file"
+                    id="fileInput"
+                    name="picture"
+                    accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"
+                    class="sr-only"
+                >
+
+                <!-- Compact Dropzone -->
+                <div
+                    id="dropZone"
+                    tabindex="0"
+                    role="button"
+                    aria-label="Choose a picture or drag and drop"
+                    class="group min-h-[76px] flex flex-col items-center justify-center rounded-[2px] border border-dashed border-[#111111] bg-[#FFFFFF] px-3 py-3 text-center cursor-pointer hover:border-[#8B80F9] hover:bg-[#FAFAFA] focus:outline-none focus:border-[#8B80F9] focus:ring-1 focus:ring-[#8B80F9] transition-colors"
+                >
+                    <svg class="w-3.5 h-3.5 text-[#111111] group-hover:text-[#8B80F9] transition-colors mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    <p class="text-[12px] font-medium text-[#111111]">
+                        Choose picture or drop file
+                    </p>
+                </div>
+
+                <!-- Live Preview Container -->
+                <div id="previewContainer" class="hidden rounded-[2px] border border-[#111111] bg-[#FFFFFF] overflow-hidden animate-fade-in">
+                    <div class="relative aspect-[16/10] w-full bg-[#FAFAFA] flex items-center justify-center overflow-hidden border-b border-[#E5E5E5]">
+                        <img id="imagePreview" src="" alt="Selected image preview" class="max-h-40 w-auto object-contain">
+                    </div>
+                    <div class="px-2.5 py-2 bg-[#FFFFFF] flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p id="fileNameDisplay" class="text-[12px] font-medium text-[#111111] truncate">filename.jpg</p>
+                            <p id="fileMetaDisplay" class="mt-0.5 font-mono text-[10px] text-[#666666] truncate">0.0 MB &middot; 0 &times; 0 px</p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button
+                                type="button"
+                                id="changeImageBtn"
+                                class="min-h-[44px] px-2 text-xs font-medium text-[#111111] underline underline-offset-4 decoration-[#8B80F9] hover:decoration-[#111111] transition-colors flex items-center"
+                            >
+                                Change
+                            </button>
+                            <span class="text-[#E5E5E5] select-none">|</span>
+                            <button
+                                type="button"
+                                id="removeImageBtn"
+                                class="min-h-[44px] px-2 text-xs font-medium text-[#666666] hover:text-[#DC2626] transition-colors flex items-center"
+                            >
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Progress Bar -->
+            <div id="progressSection" class="hidden space-y-1 pt-0.5 animate-fade-in">
+                <div class="flex items-center justify-between font-mono text-[10px]">
+                    <span id="progressStatusText" class="text-[#111111]">Uploading...</span>
+                    <span id="progressPercentText" class="text-[#666666] tabular-nums">0%</span>
+                </div>
+                <div class="w-full h-[2px] bg-[#E5E5E5] overflow-hidden">
+                    <div id="progressBarFill" class="h-full bg-[#8B80F9] transition-all duration-150 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Submit Button with #8B80F9 accent -->
+            <div class="pt-0.5">
+                <button
+                    type="submit"
+                    id="submitBtn"
+                    class="w-full min-h-[44px] py-2.5 px-4 rounded-[2px] bg-[#8B80F9] hover:bg-[#786CF2] active:bg-[#6659E8] disabled:opacity-40 disabled:cursor-not-allowed border border-[#111111] text-[#111111] font-medium text-[13px] tracking-[0.01em] focus:outline-none focus:ring-2 focus:ring-[#8B80F9] focus:ring-offset-2 focus:ring-offset-[#FFFFFF] transition-colors"
+                >
+                    <span id="submitBtnText">Upload Picture</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- Confirmation Screen -->
+        <div id="successView" class="hidden pt-1 space-y-3 animate-fade-in">
+            <div class="space-y-1">
+                <div class="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#111111]">
+                    <span class="w-2 h-2 rounded-full bg-[#8B80F9] border border-[#111111]"></span>
+                    Uploaded
+                </div>
+                <h2 class="text-sm font-semibold tracking-[-0.01em] text-[#111111]">Picture Received</h2>
+                <p class="text-[12px] text-[#666666] leading-relaxed break-words">
+                    Submitted by <span id="successName" class="font-medium text-[#111111]"></span> (<span id="successHandle" class="font-mono text-[#111111]"></span>)<span id="successEmailContainer" class="hidden"> &middot; <span id="successEmail" class="font-mono text-[#111111]"></span></span>.
+                </p>
+            </div>
+
+            <div class="rounded-[2px] border border-[#111111] bg-[#FFFFFF] p-2.5 flex items-center gap-2.5">
+                <img id="successThumb" src="" alt="Uploaded picture thumbnail" class="w-10 h-10 rounded-[2px] object-cover border border-[#111111] bg-[#FAFAFA] shrink-0">
+                <div class="min-w-0 flex-1">
+                    <p id="successFileName" class="text-[12px] font-medium text-[#111111] truncate"></p>
+                    <p id="successFileMeta" class="mt-0.5 font-mono text-[10px] text-[#666666] truncate"></p>
+                </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-[#E5E5E5]">
+                <button
+                    type="button"
+                    id="uploadAnotherBtn"
+                    class="w-full min-h-[44px] py-2.5 px-4 rounded-[2px] bg-[#8B80F9] hover:bg-[#786CF2] active:bg-[#6659E8] border border-[#111111] text-[#111111] font-medium text-[13px] transition-colors"
+                >
+                    Upload Another Picture
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Set your Cloudflare Worker endpoint URL here when wiring R2 storage.
+        // When left as "" or a placeholder string, the uploader simulates progress locally.
+        const WORKER_UPLOAD_URL = "";
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                const MAX_FILE_SIZE_MB = 25;
+                const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+                const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+                const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
+
+                // DOM references
+                const uploadForm = document.getElementById('uploadForm');
+                const brandLogo = document.getElementById('brandLogo');
+                const logoFallback = document.getElementById('logoFallback');
+                const creatorNameInput = document.getElementById('creatorName');
+                const instagramHandleInput = document.getElementById('instagramHandle');
+                const creatorEmailInput = document.getElementById('creatorEmail');
+                const fileInput = document.getElementById('fileInput');
+                const dropZone = document.getElementById('dropZone');
+
+                const previewContainer = document.getElementById('previewContainer');
+                const imagePreview = document.getElementById('imagePreview');
+                const fileNameDisplay = document.getElementById('fileNameDisplay');
+                const fileMetaDisplay = document.getElementById('fileMetaDisplay');
+                const changeImageBtn = document.getElementById('changeImageBtn');
+                const removeImageBtn = document.getElementById('removeImageBtn');
+
+                const errorBanner = document.getElementById('errorBanner');
+                const errorTitle = document.getElementById('errorTitle');
+                const errorMessage = document.getElementById('errorMessage');
+                const dismissErrorBtn = document.getElementById('dismissErrorBtn');
+                const nameError = document.getElementById('nameError');
+                const handleError = document.getElementById('handleError');
+                const emailError = document.getElementById('emailError');
+
+                const progressSection = document.getElementById('progressSection');
+                const progressStatusText = document.getElementById('progressStatusText');
+                const progressPercentText = document.getElementById('progressPercentText');
+                const progressBarFill = document.getElementById('progressBarFill');
+                const submitBtn = document.getElementById('submitBtn');
+                const submitBtnText = document.getElementById('submitBtnText');
+
+                const successView = document.getElementById('successView');
+                const successName = document.getElementById('successName');
+                const successHandle = document.getElementById('successHandle');
+                const successEmailContainer = document.getElementById('successEmailContainer');
+                const successEmail = document.getElementById('successEmail');
+                const successThumb = document.getElementById('successThumb');
+                const successFileName = document.getElementById('successFileName');
+                const successFileMeta = document.getElementById('successFileMeta');
+                const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
+
+                let selectedFile = null;
+                let selectedDimensions = null;
+                let currentObjectUrl = null;
+                let isUploading = false;
+
+                /**
+                 * Shows the #8B80F9 circular fallback if image/logo.png cannot be loaded.
+                 */
+                function showLogoFallback() {
+                    if (brandLogo) brandLogo.classList.add('hidden');
+                    if (logoFallback) logoFallback.classList.remove('hidden');
+                }
+
+                if (brandLogo) {
+                    brandLogo.addEventListener('error', showLogoFallback);
+                    if (brandLogo.complete && brandLogo.naturalWidth === 0) {
+                        showLogoFallback();
+                    }
+                }
+
+                /**
+                 * Formats file size in human-readable units.
+                 */
+                function formatFileSize(bytes) {
+                    if (bytes === 0) return '0 Bytes';
+                    const k = 1024;
+                    const units = ['Bytes', 'KB', 'MB', 'GB'];
+                    const index = Math.floor(Math.log(bytes) / Math.log(k));
+                    return parseFloat((bytes / Math.pow(k, index)).toFixed(1)) + ' ' + units[index];
+                }
+
+                /**
+                 * Displays the top error banner with shake feedback.
+                 */
+                function showError(title, message) {
+                    errorTitle.textContent = title;
+                    errorMessage.textContent = message;
+                    errorBanner.classList.remove('hidden');
+                    errorBanner.classList.remove('animate-shake');
+                    void errorBanner.offsetWidth;
+                    errorBanner.classList.add('animate-shake');
+                }
+
+                /**
+                 * Hides the top error banner.
+                 */
+                function hideError() {
+                    errorBanner.classList.add('hidden');
+                }
+
+                dismissErrorBtn.addEventListener('click', hideError);
+
+                // Normalize Instagram handle input and clear field errors as user types
+                instagramHandleInput.addEventListener('input', (e) => {
+                    e.target.value = e.target.value.replace(/^@+/, '').replace(/\s+/g, '');
+                    if (e.target.value.trim().length > 0) {
+                        handleError.classList.add('hidden');
+                        instagramHandleInput.classList.remove('border-[#DC2626]');
+                    }
+                });
+
+                creatorNameInput.addEventListener('input', (e) => {
+                    if (e.target.value.trim().length > 0) {
+                        nameError.classList.add('hidden');
+                        creatorNameInput.classList.remove('border-[#DC2626]');
+                    }
+                });
+
+                creatorEmailInput.addEventListener('input', () => {
+                    emailError.classList.add('hidden');
+                    creatorEmailInput.classList.remove('border-[#DC2626]');
+                });
+
+                /**
+                 * Validates file type (JPG, PNG, WEBP, GIF) and size (<= 25 MB),
+                 * then renders thumbnail, file size, and pixel dimensions.
+                 */
+                function handleFileSelection(file) {
+                    hideError();
+                    if (!file) return;
+
+                    const lowerName = (file.name || '').toLowerCase();
+                    const dotIdx = lowerName.lastIndexOf('.');
+                    const ext = dotIdx >= 0 ? lowerName.slice(dotIdx) : '';
+                    const mime = (file.type || '').toLowerCase();
+
+                    if (!ALLOWED_MIME_TYPES.has(mime) || !ALLOWED_EXTENSIONS.has(ext)) {
+                        showError(
+                            'Unsupported File Format',
+                            `"${file.name}" is not a supported image. Please choose a JPG, PNG, WEBP, or GIF file.`
+                        );
+                        fileInput.value = '';
+                        return;
+                    }
+
+                    if (file.size > MAX_FILE_SIZE_BYTES) {
+                        showError(
+                            'File Exceeds 25 MB Limit',
+                            `"${file.name}" is ${formatFileSize(file.size)}. Maximum allowed file size is 25 MB.`
+                        );
+                        fileInput.value = '';
+                        return;
+                    }
+
+                    if (currentObjectUrl) {
+                        URL.revokeObjectURL(currentObjectUrl);
+                    }
+
+                    selectedFile = file;
+                    selectedDimensions = null;
+                    currentObjectUrl = URL.createObjectURL(file);
+
+                    const sizeLabel = formatFileSize(file.size);
+                    imagePreview.src = currentObjectUrl;
+                    fileNameDisplay.textContent = file.name;
+                    fileMetaDisplay.textContent = `${sizeLabel} · Reading dimensions...`;
+
+                    const dimensionProbe = new Image();
+                    dimensionProbe.onload = () => {
+                        selectedDimensions = `${dimensionProbe.width} × ${dimensionProbe.height} px`;
+                        fileMetaDisplay.textContent = `${sizeLabel} · ${selectedDimensions}`;
+                    };
+                    dimensionProbe.onerror = () => {
+                        fileMetaDisplay.textContent = sizeLabel;
+                    };
+                    dimensionProbe.src = currentObjectUrl;
+
+                    dropZone.classList.add('hidden');
+                    previewContainer.classList.remove('hidden');
+                }
+
+                /**
+                 * Clears selected file and restores the dropzone.
+                 */
+                function clearSelectedFile() {
+                    selectedFile = null;
+                    selectedDimensions = null;
+                    fileInput.value = '';
+                    if (currentObjectUrl) {
+                        URL.revokeObjectURL(currentObjectUrl);
+                        currentObjectUrl = null;
+                    }
+                    imagePreview.src = '';
+                    previewContainer.classList.add('hidden');
+                    dropZone.classList.remove('hidden');
+                }
+
+                // Dropzone and preview action handlers
+                dropZone.addEventListener('click', () => {
+                    if (!isUploading) fileInput.click();
+                });
+
+                dropZone.addEventListener('keydown', (e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !isUploading) {
+                        e.preventDefault();
+                        fileInput.click();
+                    }
+                });
+
+                changeImageBtn.addEventListener('click', () => {
+                    if (!isUploading) fileInput.click();
+                });
+
+                removeImageBtn.addEventListener('click', () => {
+                    if (!isUploading) {
+                        clearSelectedFile();
+                        hideError();
+                    }
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                        handleFileSelection(e.target.files[0]);
+                    }
+                });
+
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((eventName) => {
+                    dropZone.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }, false);
+                });
+
+                ['dragenter', 'dragover'].forEach((eventName) => {
+                    dropZone.addEventListener(eventName, () => {
+                        if (!isUploading) {
+                            dropZone.classList.add('border-[#8B80F9]', 'bg-[#FAFAFA]');
+                        }
+                    }, false);
+                });
+
+                ['dragleave', 'drop'].forEach((eventName) => {
+                    dropZone.addEventListener(eventName, () => {
+                        dropZone.classList.remove('border-[#8B80F9]', 'bg-[#FAFAFA]');
+                    }, false);
+                });
+
+                dropZone.addEventListener('drop', (e) => {
+                    if (isUploading) return;
+                    const files = e.dataTransfer && e.dataTransfer.files;
+                    if (files && files.length > 0) {
+                        handleFileSelection(files[0]);
+                    }
+                }, false);
+
+                /**
+                 * Validates required fields, optional email format, and selected image.
+                 */
+                function validateForm() {
+                    let valid = true;
+                    hideError();
+
+                    const nameVal = creatorNameInput.value.trim();
+                    const handleVal = instagramHandleInput.value.trim();
+                    const emailVal = creatorEmailInput.value.trim();
+
+                    if (!nameVal) {
+                        nameError.classList.remove('hidden');
+                        creatorNameInput.classList.add('border-[#DC2626]');
+                        valid = false;
+                    } else {
+                        nameError.classList.add('hidden');
+                        creatorNameInput.classList.remove('border-[#DC2626]');
+                    }
+
+                    const handlePattern = /^[a-zA-Z0-9._]{1,30}$/;
+                    if (!handleVal || !handlePattern.test(handleVal)) {
+                        handleError.textContent = !handleVal
+                            ? 'Please enter your Instagram handle.'
+                            : 'Use only letters, numbers, periods, and underscores.';
+                        handleError.classList.remove('hidden');
+                        instagramHandleInput.classList.add('border-[#DC2626]');
+                        valid = false;
+                    } else {
+                        handleError.classList.add('hidden');
+                        instagramHandleInput.classList.remove('border-[#DC2626]');
+                    }
+
+                    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (emailVal && !emailPattern.test(emailVal)) {
+                        emailError.classList.remove('hidden');
+                        creatorEmailInput.classList.add('border-[#DC2626]');
+                        valid = false;
+                    } else {
+                        emailError.classList.add('hidden');
+                        creatorEmailInput.classList.remove('border-[#DC2626]');
+                    }
+
+                    if (!selectedFile) {
+                        showError('Missing Picture', 'Please select or drop a JPG, PNG, WEBP, or GIF image (up to 25 MB).');
+                        valid = false;
+                    } else if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+                        showError('File Exceeds 25 MB Limit', 'Selected image is larger than 25 MB.');
+                        valid = false;
+                    }
+
+                    return valid;
+                }
+
+                /**
+                 * Toggles interactive controls during upload.
+                 */
+                function setUploadingState(active) {
+                    isUploading = active;
+                    submitBtn.disabled = active;
+                    submitBtnText.textContent = active ? 'Uploading...' : 'Upload Picture';
+                    creatorNameInput.disabled = active;
+                    instagramHandleInput.disabled = active;
+                    creatorEmailInput.disabled = active;
+                    changeImageBtn.disabled = active;
+                    removeImageBtn.disabled = active;
+                }
+
+                /**
+                 * Updates the progress bar and status label.
+                 */
+                function setProgress(percent, statusText) {
+                    const clamped = Math.max(0, Math.min(100, percent));
+                    progressBarFill.style.width = `${clamped}%`;
+                    progressPercentText.textContent = `${clamped}%`;
+                    if (statusText) {
+                        progressStatusText.textContent = statusText;
+                    }
+                }
+
+                /**
+                 * Determines whether WORKER_UPLOAD_URL is unset or a placeholder.
+                 */
+                function isPlaceholderEndpoint(url) {
+                    const trimmed = (url || '').trim();
+                    if (!trimmed) return true;
+                    return /your-worker|example\.com|placeholder|<worker/i.test(trimmed);
+                }
+
+                /**
+                 * Runs simulated progress when WORKER_UPLOAD_URL is empty or a placeholder,
+                 * or uploads via XMLHttpRequest with upload progress events when configured.
+                 */
+                function startUpload() {
+                    try {
+                        setUploadingState(true);
+                        progressSection.classList.remove('hidden');
+                        setProgress(0, 'Uploading...');
+
+                        const endpoint = WORKER_UPLOAD_URL.trim();
+
+                        if (isPlaceholderEndpoint(endpoint)) {
+                            let progress = 0;
+                            const timer = setInterval(() => {
+                                progress = Math.min(progress + (Math.floor(Math.random() * 11) + 7), 100);
+                                setProgress(progress, progress >= 90 ? 'Finalizing...' : 'Uploading...');
+                                if (progress >= 100) {
+                                    clearInterval(timer);
+                                    setTimeout(showConfirmation, 250);
+                                }
+                            }, 120);
+                            return;
+                        }
+
+                        const payload = new FormData();
+                        payload.append('name', creatorNameInput.value.trim());
+                        payload.append('instagram', instagramHandleInput.value.trim());
+                        payload.append('email', creatorEmailInput.value.trim());
+                        payload.append('file', selectedFile);
+
+                        const xhr = new XMLHttpRequest();
+                        xhr.open('POST', endpoint, true);
+
+                        xhr.upload.addEventListener('progress', (event) => {
+                            if (event.lengthComputable) {
+                                const pct = Math.round((event.loaded / event.total) * 100);
+                                setProgress(pct, pct >= 95 ? 'Finalizing...' : 'Uploading...');
+                            }
+                        });
+
+                        xhr.addEventListener('load', () => {
+                            if (xhr.status >= 200 && xhr.status < 300) {
+                                setProgress(100, 'Complete');
+                                setTimeout(showConfirmation, 250);
+                            } else {
+                                let message = `Server responded with status ${xhr.status}.`;
+                                try {
+                                    const data = JSON.parse(xhr.responseText);
+                                    if (data && data.error) message = data.error;
+                                } catch (_) {}
+                                setUploadingState(false);
+                                progressSection.classList.add('hidden');
+                                showError('Upload Failed', message);
+                            }
+                        });
+
+                        xhr.addEventListener('error', () => {
+                            setUploadingState(false);
+                            progressSection.classList.add('hidden');
+                            showError('Network Error', 'Unable to reach the upload endpoint. Please try again.');
+                        });
+
+                        xhr.send(payload);
+                    } catch (err) {
+                        setUploadingState(false);
+                        progressSection.classList.add('hidden');
+                        showError('Upload Error', 'An unexpected error occurred while uploading your picture.');
+                    }
+                }
+
+                /**
+                 * Displays the confirmation view after upload finishes.
+                 */
+                function showConfirmation() {
+                    isUploading = false;
+                    successName.textContent = creatorNameInput.value.trim();
+                    successHandle.textContent = '@' + instagramHandleInput.value.trim();
+
+                    const emailVal = creatorEmailInput.value.trim();
+                    if (emailVal) {
+                        successEmail.textContent = emailVal;
+                        successEmailContainer.classList.remove('hidden');
+                    } else {
+                        successEmailContainer.classList.add('hidden');
+                    }
+
+                    successThumb.src = currentObjectUrl;
+                    successFileName.textContent = selectedFile.name;
+                    successFileMeta.textContent = selectedDimensions
+                        ? `${formatFileSize(selectedFile.size)} · ${selectedDimensions}`
+                        : formatFileSize(selectedFile.size);
+
+                    uploadForm.classList.add('hidden');
+                    successView.classList.remove('hidden');
+                }
+
+                // Reset back to the form to upload another photo
+                uploadAnotherBtn.addEventListener('click', () => {
+                    uploadForm.reset();
+                    clearSelectedFile();
+                    hideError();
+                    setUploadingState(false);
+                    progressSection.classList.add('hidden');
+                    setProgress(0, 'Uploading...');
+                    successView.classList.add('hidden');
+                    uploadForm.classList.remove('hidden');
+                });
+
+                uploadForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    if (isUploading) return;
+                    if (validateForm()) {
+                        startUpload();
+                    }
+                });
+            } catch (error) {
+                console.error('Error initializing uploader:', error);
+            }
+        });
+    </script>
+</body>
+</html>
