@@ -248,34 +248,26 @@
         </form>
 
         <!-- Confirmation Screen -->
-        <div id="successView" class="hidden pt-1 space-y-3 animate-fade-in">
-            <div class="space-y-1">
-                <div class="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#111111]">
-                    <span class="w-2 h-2 rounded-full bg-[#8B80F9]"></span>
-                    Received
-                </div>
-                <h2 class="text-sm font-semibold tracking-[-0.01em] text-[#111111]">Findings Sent</h2>
-                <p class="text-[12px] text-[#666666] leading-relaxed break-words">
-                    Submitted by <span id="successName" class="font-medium text-[#111111]"></span> (<span id="successHandle" class="font-mono text-[#111111]"></span>)<span id="successEmailContainer" class="hidden"> &middot; <span id="successEmail" class="font-mono text-[#111111]"></span></span>.
-                </p>
-            </div>
+        <div id="successView" class="hidden pt-10 pb-6 text-center space-y-6 animate-fade-in">
+            <h2 class="text-[16px] font-medium tracking-[-0.01em] text-[#111111]">
+                Thank you for sending us your findings!
+            </h2>
 
-            <div class="rounded-[2px] border border-[#E5E5E5] bg-[#FFFFFF] p-2.5 flex items-center gap-2.5">
-                <img id="successThumb" src="" alt="Uploaded finding thumbnail" class="w-10 h-10 rounded-[2px] object-cover border border-[#E5E5E5] bg-[#FAFAFA] shrink-0">
-                <div class="min-w-0 flex-1">
-                    <p id="successFileName" class="text-[12px] font-medium text-[#111111] truncate"></p>
-                    <p id="successFileMeta" class="mt-0.5 font-mono text-[10px] text-[#666666] truncate"></p>
-                </div>
-            </div>
-
-            <div class="pt-2.5 border-t border-[#E5E5E5] flex justify-center">
+            <div class="flex flex-col items-center gap-2.5">
                 <button
                     type="button"
                     id="uploadAnotherBtn"
-                    class="min-h-[44px] py-2.5 px-6 rounded-full bg-[#8B80F9] hover:bg-[#786CF2] active:bg-[#6659E8] border-0 text-[#FFFFFF] font-medium text-[13px] transition-colors"
+                    class="w-full max-w-[230px] min-h-[44px] py-2.5 px-6 rounded-full bg-[#8B80F9] hover:bg-[#786CF2] active:bg-[#6659E8] border-0 text-[#FFFFFF] font-medium text-[13px] tracking-[0.01em] focus:outline-none focus:ring-2 focus:ring-[#8B80F9] focus:ring-offset-2 focus:ring-offset-[#FFFFFF] transition-colors"
                 >
-                    Send findings!
+                    Send more findings
                 </button>
+
+                <a
+                    href="https://thefoundartclub.nz"
+                    class="w-full max-w-[230px] min-h-[44px] py-2.5 px-6 rounded-full border border-[#E5E5E5] bg-transparent hover:border-[#8B80F9] hover:bg-[#FAFAFA] text-[#111111] font-medium text-[13px] tracking-[0.01em] inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#8B80F9] focus:ring-offset-2 focus:ring-offset-[#FFFFFF] transition-colors"
+                >
+                    Join the found art club
+                </a>
             </div>
         </div>
 
@@ -331,13 +323,6 @@
             const submitBtnText = document.getElementById('submitBtnText');
 
             const successView = document.getElementById('successView');
-            const successName = document.getElementById('successName');
-            const successHandle = document.getElementById('successHandle');
-            const successEmailContainer = document.getElementById('successEmailContainer');
-            const successEmail = document.getElementById('successEmail');
-            const successThumb = document.getElementById('successThumb');
-            const successFileName = document.getElementById('successFileName');
-            const successFileMeta = document.getElementById('successFileMeta');
             const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
 
             let selectedFile = null;
@@ -354,7 +339,7 @@
             }
 
             /**
-             * Displays the dismissible alert banner with a title and message.
+             * Displays the top alert banner with a title and message.
              */
             function showError(title, message) {
                 if (!errorBanner || !errorTitle || !errorMessage) return;
@@ -367,7 +352,7 @@
             }
 
             /**
-             * Hides the alert banner.
+             * Hides the top alert banner.
              */
             function hideError() {
                 if (!errorBanner) return;
@@ -376,7 +361,7 @@
             }
 
             /**
-             * Toggles red validation styling on an input and its inline helper message.
+             * Toggles red validation styling and helper message on a form input.
              */
             function setFieldError(inputEl, errorEl, hasError) {
                 if (!inputEl || !errorEl) return;
@@ -391,9 +376,6 @@
                 }
             }
 
-            /**
-             * Validates the required creator name input.
-             */
             function validateName() {
                 const value = creatorNameInput ? creatorNameInput.value.trim() : '';
                 const isValid = value.length > 0;
@@ -401,9 +383,6 @@
                 return isValid;
             }
 
-            /**
-             * Validates the required Instagram handle input (with or without leading @).
-             */
             function validateHandle() {
                 if (!instagramHandleInput) return false;
                 const cleaned = instagramHandleInput.value.trim().replace(/^@+/, '');
@@ -412,9 +391,6 @@
                 return isValid;
             }
 
-            /**
-             * Validates the optional email address when provided.
-             */
             function validateEmail() {
                 if (!creatorEmailInput) return true;
                 const value = creatorEmailInput.value.trim();
@@ -427,27 +403,18 @@
                 return isValid;
             }
 
-            /**
-             * Formats a byte count into a human-readable KB or MB string.
-             */
             function formatBytes(bytes) {
                 if (!Number.isFinite(bytes) || bytes <= 0) return '0.0 MB';
                 const mb = bytes / (1024 * 1024);
                 return mb >= 0.1 ? `${mb.toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
             }
 
-            /**
-             * Extracts the lowercase extension from a filename.
-             */
             function getFileExtension(name) {
                 if (!name || typeof name !== 'string') return '';
                 const idx = name.lastIndexOf('.');
                 return idx >= 0 ? name.slice(idx).toLowerCase() : '';
             }
 
-            /**
-             * Checks whether a File matches the supported image MIME types or extensions.
-             */
             function isSupportedImageFile(file) {
                 if (!file) return false;
                 const mime = (file.type || '').toLowerCase();
@@ -455,9 +422,6 @@
                 return ALLOWED_MIME_TYPES.has(mime) || ALLOWED_EXTENSIONS.has(ext);
             }
 
-            /**
-             * Releases the active object URL to prevent memory leaks.
-             */
             function revokeCurrentPreviewUrl() {
                 if (currentObjectUrl) {
                     URL.revokeObjectURL(currentObjectUrl);
@@ -465,9 +429,6 @@
                 }
             }
 
-            /**
-             * Clears the selected file and resets the dropzone/preview UI.
-             */
             function clearSelectedFile(resetInputValue = true) {
                 selectedFile = null;
                 currentDimensions = { width: 0, height: 0 };
@@ -486,9 +447,6 @@
                 }
             }
 
-            /**
-             * Updates the preview metadata text with file size and image dimensions.
-             */
             function updatePreviewMetadataText() {
                 if (!selectedFile || !fileMetaDisplay) return;
                 const sizeText = formatBytes(selectedFile.size);
@@ -498,9 +456,6 @@
                 fileMetaDisplay.textContent = `${sizeText} \u00b7 ${dimText}`;
             }
 
-            /**
-             * Validates and renders a selected image file in the live preview card.
-             */
             function handleFileSelection(file) {
                 if (!file) return;
 
@@ -549,17 +504,11 @@
                 }
             }
 
-            /**
-             * Opens the native file chooser when not actively uploading.
-             */
             function openFilePicker() {
                 if (isUploading || !fileInput) return;
                 fileInput.click();
             }
 
-            /**
-             * Enables or disables form controls while an upload is in flight.
-             */
             function setUploadingState(uploading) {
                 isUploading = uploading;
                 const controls = [
@@ -582,9 +531,6 @@
                 }
             }
 
-            /**
-             * Updates the progress bar percentage and status label.
-             */
             function setProgress(percent, statusLabel) {
                 const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
                 if (progressBarFill) {
@@ -599,41 +545,9 @@
             }
 
             /**
-             * Transitions from the form view to the confirmation summary screen.
+             * Transitions from the form view to the minimal confirmation screen.
              */
             function showConfirmation() {
-                const cleanName = creatorNameInput ? creatorNameInput.value.trim() : '';
-                const cleanHandle = instagramHandleInput
-                    ? instagramHandleInput.value.trim().replace(/^@+/, '')
-                    : '';
-                const cleanEmail = creatorEmailInput ? creatorEmailInput.value.trim() : '';
-
-                if (successName) successName.textContent = cleanName;
-                if (successHandle) successHandle.textContent = `@${cleanHandle}`;
-
-                if (successEmailContainer && successEmail) {
-                    if (cleanEmail) {
-                        successEmail.textContent = cleanEmail;
-                        successEmailContainer.classList.remove('hidden');
-                    } else {
-                        successEmail.textContent = '';
-                        successEmailContainer.classList.add('hidden');
-                    }
-                }
-
-                if (successThumb && currentObjectUrl) {
-                    successThumb.src = currentObjectUrl;
-                }
-                if (successFileName) {
-                    successFileName.textContent = selectedFile ? selectedFile.name : 'finding.jpg';
-                }
-                if (successFileMeta && selectedFile) {
-                    const dimText = currentDimensions.width > 0 && currentDimensions.height > 0
-                        ? ` \u00b7 ${currentDimensions.width} \u00d7 ${currentDimensions.height} px`
-                        : '';
-                    successFileMeta.textContent = `${formatBytes(selectedFile.size)}${dimText}`;
-                }
-
                 setUploadingState(false);
                 if (uploadForm) uploadForm.classList.add('hidden');
                 if (successView) successView.classList.remove('hidden');
